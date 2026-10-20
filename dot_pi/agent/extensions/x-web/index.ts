@@ -86,6 +86,26 @@ function parseDuckDuckGoResults(html: string): SearchResult[] {
   return results;
 }
 
+// Both tools only read public URLs: read-only, safe to repeat, and open-world.
+const WEB_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: true,
+};
+
+const SearchOutput = Type.Object({
+  provider: Type.String(),
+  results: Type.Array(Type.Object({ title: Type.String(), url: Type.String() })),
+});
+
+const FetchOutput = Type.Object({
+  url: Type.String({ description: "Final URL after redirects" }),
+  text: Type.String({ description: "Full extracted page text, not truncated" }),
+  truncated: Type.Boolean({ description: "Whether the model-facing text was truncated" }),
+  fullOutputPath: Type.Optional(Type.String({ description: "File holding the full text when truncated" })),
+});
+
 export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "web_search",
@@ -97,6 +117,8 @@ export default function (pi: ExtensionAPI) {
         "before answering factual questions.",
     ],
     parameters: Type.Object({ query: Type.String({ description: "Search query" }) }),
+    annotations: WEB_ANNOTATIONS,
+    outputSchema: SearchOutput,
     async execute(_id, { query }, signal) {
       const searchUrl = new URL(DUCKDUCKGO_SEARCH_URL);
       searchUrl.searchParams.set("q", query);
@@ -107,8 +129,8 @@ export default function (pi: ExtensionAPI) {
         throw new Error("No search results found");
       }
 
-      const formattedResults = results
-        .slice(0, SEARCH_RESULT_LIMIT)
+      const limitedResults = results.slice(0, SEARCH_RESULT_LIMIT);
+      const formattedResults = limitedResults
         .map((result, index) => `${index + 1}. ${result.title}\n${result.url}`)
         .join("\n\n");
 
@@ -120,6 +142,7 @@ export default function (pi: ExtensionAPI) {
           },
         ],
         details: { provider: SEARCH_PROVIDER, results },
+        structuredContent: { provider: SEARCH_PROVIDER, results: limitedResults },
       };
     },
   });
@@ -132,6 +155,8 @@ export default function (pi: ExtensionAPI) {
       "returns at most 50KB or 2000 lines.",
     promptSnippet: "Read the contents of a web page",
     parameters: Type.Object({ url: Type.String({ description: "Full HTTP(S) URL" }) }),
+    annotations: WEB_ANNOTATIONS,
+    outputSchema: FetchOutput,
     async execute(toolCallId, { url: input }, signal) {
       const url = new URL(input);
       if (!/^https?:$/.test(url.protocol)) {
@@ -139,19 +164,27 @@ export default function (pi: ExtensionAPI) {
       }
 
       const response = await fetchText(url, signal);
-      const output = `URL: ${response.url}\n\n${htmlToText(response.body)}`;
+      const text = htmlToText(response.body);
+      const output = `URL: ${response.url}\n\n${text}`;
       const truncatedOutput = truncateHead(output);
       let resultText = truncatedOutput.content;
+      let fullOutputPath: string | undefined;
 
       if (truncatedOutput.truncated) {
-        const outputPath = join(tmpdir(), `pi-web-${toolCallId}.txt`);
-        await writeFile(outputPath, output);
-        resultText += `\n\n[Output truncated. Full output: ${outputPath}]`;
+        fullOutputPath = join(tmpdir(), `pi-web-${toolCallId.replace(/[^\w.-]+/g, "_")}.txt`);
+        await writeFile(fullOutputPath, output, { mode: 0o600 });
+        resultText += `\n\n[Output truncated. Full output: ${fullOutputPath}]`;
       }
 
       return {
         content: [{ type: "text", text: resultText }],
         details: { url: response.url },
+        structuredContent: {
+          url: response.url,
+          text,
+          truncated: truncatedOutput.truncated,
+          ...(fullOutputPath ? { fullOutputPath } : {}),
+        },
       };
     },
   });

@@ -1,0 +1,35 @@
+{
+  "theme": "light",
+  "background": "#ffffff",
+  "padding": 32,
+  "scale": 2,
+  "defaults": {
+    "fontFamily": "Excalifont",
+    "fontSize": 20,
+    "strokeColor": "ink",
+    "backgroundColor": "transparent",
+    "fillStyle": "solid",
+    "strokeWidth": 2,
+    "roughness": 1
+  },
+  "colors": {
+    "ink": "#1e1e1e",
+    "muted": "#868e96",
+    "accent": "#1971c2",
+    "good": "#2f9e44",
+    "bad": "#e03131",
+    "warn": "#f08c00",
+    "accent-fill": "#a5d8ff",
+    "good-fill": "#b2f2bb",
+    "bad-fill": "#ffc9c9",
+    "warn-fill": "#ffec99",
+    "note-fill": "#fff3bf",
+    "zone-fill": "#e9ecef"
+  },
+  "lint": {
+    "minFontSize": 16,
+    "minGap": 24,
+    "arrowLabelGap": 40,
+    "maxElements": 40
+  }
+}
