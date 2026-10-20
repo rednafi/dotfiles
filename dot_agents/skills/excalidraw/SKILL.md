@@ -5,6 +5,7 @@ description:
   Excalidraw renderer, checks the layout, and fixes it until it's clean. Use when the user
   asks for an Excalidraw, hand-drawn, or sketch-style diagram, wants to change one, or wants
   to change the diagram style.
+disable-model-invocation: true
 ---
 
 # Draw Excalidraw diagrams
