@@ -1,3 +1,8 @@
+[user]
+	name = Redowan Delowar
+	email = 30027932+rednafi@users.noreply.github.com
+	useConfigOnly = true
+
 [includeIf "gitdir:~/canvas/pers/"]
 	path = ~/.gitconfig-pers
 

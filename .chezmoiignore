@@ -29,3 +29,6 @@ Brewfile.lock.json
 
 # pi: MCP servers name internal hosts -- never sync
 .pi/agent/mcp.json
+
+# work git identity: local only, never publish
+.gitconfig-werk
